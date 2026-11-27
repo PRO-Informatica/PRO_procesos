@@ -73,7 +73,7 @@ test("Área a fundir habilita Elemento a fundir con el contenido del área elegi
   assert.equal(item(footing).props.value, "FOOTING");
   area(footing).props.onChange({ target: { value: "PRIMARY_STRUCTURE" } });
   assert.equal(emitted, "PRIMARY_STRUCTURE", "cambiar de área limpia el elemento");
-  assert.deepEqual(options(item(render({ element: "PRIMARY_STRUCTURE" }))), ["Columnas", "Vigas/Losa", "Algún otro elemento"]);
+  assert.deepEqual(options(item(render({ element: "PRIMARY_STRUCTURE" }))), ["Columnas", "Vigas/Losa", "Losa", "Gradas", "Capiteles", "Cisterna", "Contrapiso", "Base - relleno", "Algún otro elemento"]);
   const secondary = item(render({ element: "SECONDARY_STRUCTURE" }));
   assert.equal(secondary.props.disabled, true);
   assert.equal(secondary.props.required, false);
@@ -101,6 +101,14 @@ test("códigos de área: validación, etiquetas, migración de valores históric
   assert.deepEqual(c.castingElementAreas("PILES_AND_COLUMNS"), ["FOUNDATION", "PRIMARY_STRUCTURE"]);
   assert.deepEqual(c.castingElementAreas("PRIMARY_STRUCTURE:OTHER_ELEMENT"), ["PRIMARY_STRUCTURE"]);
   assert.equal(c.normalizeCastingArea("PILES"), "FOUNDATION");
+  for (const legacy of ["SLAB", "STAIRS", "CAPITALS", "CISTERN", "SUBFLOOR", "BASE_FILL"]) {
+    assert.equal(c.isStorableCastingElement(legacy), true);
+    assert.equal(c.editableCastingElement(legacy), `PRIMARY_STRUCTURE:${legacy}`);
+    assert.deepEqual(c.castingElementAreas(legacy), ["PRIMARY_STRUCTURE"]);
+    assert.equal(c.normalizeProgrammingCastingElement(legacy), legacy);
+  }
+  assert.equal(c.castingElementLabel("SLAB"), "Losa");
+  assert.equal(c.castingElementLabel("PRIMARY_STRUCTURE:STAIRS,BASE_FILL"), "Estructura principal: Gradas, Base - relleno");
   assert.equal(c.normalizeProgrammingCastingElement("Pilotes y columnas"), "PILES_AND_COLUMNS");
   assert.equal(c.normalizeProgrammingCastingElement("FOUNDATION:PILES"), null);
 });

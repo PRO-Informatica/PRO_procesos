@@ -1,6 +1,7 @@
 // Área a fundir: the resident picks one area and, when it has sub-elements, one or more of them.
 // Stored in dispatch_guides.casting_element as "AREA" or "AREA:ELEMENT,ELEMENT" (canonical order).
-// Legacy values (PILES, COLUMNS, PILES_AND_COLUMNS) stay valid for historical guides and programming defaults.
+// Legacy single-element values (PILES, COLUMNS, PILES_AND_COLUMNS, SLAB, STAIRS, CAPITALS, CISTERN, SUBFLOOR,
+// BASE_FILL) stay valid for historical guides and programming defaults.
 export const CASTING_AREAS = {
   FOUNDATION: "Cimentación",
   PRIMARY_STRUCTURE: "Estructura principal",
@@ -20,6 +21,13 @@ export const CASTING_AREA_ELEMENTS: Record<CastingArea, Record<string, string>> 
   PRIMARY_STRUCTURE: {
     COLUMNS: "Columnas",
     BEAMS_SLAB: "Vigas/Losa",
+    // Elements already used in production before areas existed.
+    SLAB: "Losa",
+    STAIRS: "Gradas",
+    CAPITALS: "Capiteles",
+    CISTERN: "Cisterna",
+    SUBFLOOR: "Contrapiso",
+    BASE_FILL: "Base - relleno",
     OTHER_ELEMENT: "Algún otro elemento",
   },
   SECONDARY_STRUCTURE: {},
@@ -29,6 +37,12 @@ export const LEGACY_CASTING_ELEMENTS = {
   PILES: "Pilotes",
   COLUMNS: "Columnas",
   PILES_AND_COLUMNS: "Pilotes y columnas",
+  SLAB: "Losa",
+  STAIRS: "Gradas",
+  CAPITALS: "Capiteles",
+  CISTERN: "Cisterna",
+  SUBFLOOR: "Contrapiso",
+  BASE_FILL: "Base - relleno",
 } as const;
 type LegacyCastingElement = keyof typeof LEGACY_CASTING_ELEMENTS;
 
@@ -40,6 +54,12 @@ const LEGACY_AREAS: Record<LegacyCastingElement, CastingArea[]> = {
   PILES: ["FOUNDATION"],
   COLUMNS: ["PRIMARY_STRUCTURE"],
   PILES_AND_COLUMNS: ["FOUNDATION", "PRIMARY_STRUCTURE"],
+  SLAB: ["PRIMARY_STRUCTURE"],
+  STAIRS: ["PRIMARY_STRUCTURE"],
+  CAPITALS: ["PRIMARY_STRUCTURE"],
+  CISTERN: ["PRIMARY_STRUCTURE"],
+  SUBFLOOR: ["PRIMARY_STRUCTURE"],
+  BASE_FILL: ["PRIMARY_STRUCTURE"],
 };
 
 const isArea = (value: string): value is CastingArea => Object.hasOwn(CASTING_AREAS, value);
@@ -49,8 +69,8 @@ export const castingAreaHasElements = (area: CastingArea) => Object.keys(CASTING
 /** Parses a (possibly incomplete) area selection; legacy single elements map to their area. */
 export function parseCastingSelection(value: string | null | undefined): CastingSelection | null {
   const text = (value ?? "").trim().toUpperCase();
-  if (text === "PILES") return { area: "FOUNDATION", elements: ["PILES"] };
-  if (text === "COLUMNS") return { area: "PRIMARY_STRUCTURE", elements: ["COLUMNS"] };
+  // A legacy single element opens in its area (PROD-era elements live in Estructura principal).
+  if (isLegacy(text) && LEGACY_AREAS[text].length === 1) return { area: LEGACY_AREAS[text][0], elements: [text] };
   const [area, list = ""] = text.split(":", 2);
   if (!isArea(area)) return null;
   const allowed = Object.keys(CASTING_AREA_ELEMENTS[area]);
