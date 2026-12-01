@@ -17,7 +17,7 @@ import { guideCatalogReviewWarnings, initialOcrGuideQuantity, type GuideDetails,
 import { guideScanScope, openGuideScanStorage, type GuideScanStorage } from "@/features/vision-ocr/guide-scan-storage";
 
 import { GuideOcrReview } from "@/features/vision-ocr/components/guide-ocr-review";
-import { normalizeCastingElement, type CastingElement } from "../casting-elements";
+import { editableCastingElement, type CastingElement } from "../casting-elements";
 import { emptyGuideDetails } from "../guide-details";
 
 import { saveDispatchGuideAction } from "../actions";
@@ -154,7 +154,7 @@ export function DispatchGuideDialog({
   const handledResult = useRef<DispatchMutationState | null>(null);
   const [savedVersion, setSavedVersion] = useState(expectedVersion);
   const [guideNumber, setGuideNumber] = useState(guide?.guideNumber ?? "");
-  const [castingElement, setCastingElement] = useState<string>(guide ? guide.castingElement ?? "" : normalizeCastingElement(defaultCastingElement) ?? "");
+  const [castingElement, setCastingElement] = useState<string>(guide ? editableCastingElement(guide.castingElement) : editableCastingElement(defaultCastingElement));
   const [laboratoryApplied, setLaboratoryApplied] = useState<boolean | null>(guide ? guide.laboratoryApplied ?? null : false);
   const [guideDate, setGuideDate] = useState(guide?.guideDate ?? operationDate ?? today());
   const [truckArrivalTime, setTruckArrivalTime] = useState(truckTime(guide?.truckArrivalAt, timezone));
@@ -250,7 +250,7 @@ export function DispatchGuideDialog({
     } else result = await saveDispatchGuideAction(previous, data);
     if (result.status === "success" && !guide) {
       if (result.newVersion !== undefined) setSavedVersion(result.newVersion);
-      setGuideNumber(""); setCastingElement(normalizeCastingElement(defaultCastingElement) ?? ""); setLaboratoryApplied(false);
+      setGuideNumber(""); setCastingElement(editableCastingElement(defaultCastingElement)); setLaboratoryApplied(false);
       setTruckArrivalTime("");
       setTruckDepartureTime("");
       setCapture(null); setDetails(emptyGuideDetails()); setPhotoSelected(false); setOcrReviewed(false); setPhotoRetryGuide(null);
@@ -330,13 +330,13 @@ export function DispatchGuideDialog({
     if (saved?.captureId === result.captureId && saved.details.documentType === result.draft.details.documentType) {
       setGuideNumber(saved.guideNumber); setGuideDate(saved.guideDate);
       setTruckArrivalTime(saved.truckArrivalTime); setTruckDepartureTime(saved.truckDepartureTime);
-      setCastingElement(saved.castingElement); setLaboratoryApplied(saved.laboratoryApplied);
+      setCastingElement(editableCastingElement(saved.castingElement)); setLaboratoryApplied(saved.laboratoryApplied);
       setDetails(saved.details); setLines(saved.lines);
       setOcrReviewed(saved.ocrReviewed); setPhotoRetryGuide(saved.photoRetryGuide);
       return;
     }
     setDetails({ ...emptyGuideDetails(), ...result.draft.details }); setOcrReviewed(false);
-    setCastingElement(normalizeCastingElement(defaultCastingElement) ?? ""); setLaboratoryApplied(false);
+    setCastingElement(editableCastingElement(defaultCastingElement)); setLaboratoryApplied(false);
     setGuideNumber(result.draft.guideNumber); setGuideDate(result.draft.details.guideDate);
     setTruckArrivalTime(result.draft.arrivalTime); setTruckDepartureTime(result.draft.departureTime);
     setLines(result.draft.lines.length ? result.draft.lines.map((line) => {
@@ -442,7 +442,7 @@ export function DispatchGuideDialog({
           {!draftChecked && <p role="status" className="text-sm text-foreground-muted">Buscando un borrador de este despacho…</p>}
           {draftFailed && entryMethod === "ocr" && <p role="status" className="text-sm text-warning">El navegador no pudo guardar el borrador. Puedes seguir trabajando en esta ventana.</p>}
           {draftChecked && canChooseEntryMethod && entryMethod === "ocr" && <GuidePhotoCapture ref={photoCaptureRef} environment={appEnvironment} projectId={projectId} dispatchId={dispatchId} storage={scanStorage} disabled={pending || Boolean(photoRetryGuide)} onRead={applyCapture} onReset={(usingPhoto) => {
-            setPhotoSelected(usingPhoto); setCapture(null); setDetails(emptyGuideDetails()); setOcrReviewed(false); setCastingElement(normalizeCastingElement(defaultCastingElement) ?? ""); setLaboratoryApplied(false);
+            setPhotoSelected(usingPhoto); setCapture(null); setDetails(emptyGuideDetails()); setOcrReviewed(false); setCastingElement(editableCastingElement(defaultCastingElement)); setLaboratoryApplied(false);
             if (!usingPhoto) { setGuideNumber(""); setTruckArrivalTime(""); setTruckDepartureTime(""); setLines([initialLine(programmedUnitCode, defaultProductDescription ?? "", defaultCatalogProduct)]); }
           }} onBusy={setPhotoBusy} />}
           {draftChecked && canChooseEntryMethod && !capture && <div className="flex justify-center sm:justify-start">

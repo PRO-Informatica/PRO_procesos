@@ -131,7 +131,7 @@ test('guarda selección del residente y UM vacía sin coerción; rechaza omitir 
  const p=f.calls.updates.find(x=>x.review_payload).review_payload;
  assert.equal(p.casting_element,'PILES');assert.equal(p.laboratory_applied,true);assert.equal(p.lines[0].unit_code,'');
  const missing=fixture();delete missing.draft.resident;
- await assert.rejects(missing.server.saveCapture(missing.context,id,missing.draft,1),/elemento a fundir/);assert.equal(missing.calls.commits,0);
+ await assert.rejects(missing.server.saveCapture(missing.context,id,missing.draft,1),/área a fundir/);assert.equal(missing.calls.commits,0);
 });
 
 test('Supervisor puede guardar OCR y su evidencia con permiso de guías, sin modificar el despacho',async()=>{

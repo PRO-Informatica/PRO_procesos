@@ -89,7 +89,7 @@ export function buildConcreteControlWorkbook(dispatches: RadarDispatch[]) {
     volume("consumedVolume", "Total concreto consumido (m³)"),
     money("total", "Total (Q)"),
     { key: "laboratory", header: "Laboratorio", width: 16 },
-    { key: "element", header: "Elemento a fundir", width: 27 },
+    { key: "element", header: "Área a fundir", width: 27 },
     { key: "observations", header: "Observaciones", width: 50 },
     { key: "details", header: "Detalle de servicios y otros productos", width: 65 },
   ];

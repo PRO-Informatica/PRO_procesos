@@ -50,7 +50,7 @@ export function buildRadarWorkbook(dispatches: RadarDispatch[]) {
     sheet.getRow(1).height = 27;
     sheet.getCell("A2").value = `Proyecto: ${dispatch.projectName} · Proveedor: ${dispatch.supplierName}`;
     sheet.getCell("A3").value = `Programación: ${dispatch.programmingCode} · Pedido: ${dispatch.orderNumber || "Sin registrar"} · Fecha del despacho: ${radarDate(radarLocalDate(dispatch.scheduledAt, dispatch.timezone))}`;
-    sheet.getCell("A4").value = `Elemento a fundir: ${dispatch.summary.castingElementLabel}. Amarillo: guía con laboratorio aplicado. Horarios en ${dispatch.timezone}; se indica la fecha si cambia de día.`;
+    sheet.getCell("A4").value = `Área a fundir: ${dispatch.summary.castingElementLabel}. Amarillo: guía con laboratorio aplicado. Horarios en ${dispatch.timezone}; se indica la fecha si cambia de día.`;
     sheet.getCell("A5").value = "Slump solo en guías con laboratorio: dato registrado o, si falta, cotización del concreto de la guía o programación. Temperatura y muestreo vacíos si no están registrados.";
     for (let row = 2; row <= 5; row++) {
       sheet.getRow(row).height = row === 4 ? 30 : 24;

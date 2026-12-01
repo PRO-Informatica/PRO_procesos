@@ -1,4 +1,4 @@
-import { CASTING_ELEMENTS, normalizeCastingElement } from "../dispatches/casting-elements.ts";
+import { castingElementAreas, castingElementLabel, normalizeCastingElement } from "../dispatches/casting-elements.ts";
 
 type GuideMetadata = { casting_element?: unknown; laboratory_applied?: unknown; details?: unknown };
 
@@ -15,9 +15,11 @@ export function guideReportMetadata(guides: GuideMetadata[], programmingElement?
   const laboratoryLabel = !guides.length ? "Sin guías" : unknownLaboratoryCount === guides.length ? "Sin registrar"
     : laboratoryCount ? `Sí (${laboratoryCount} de ${guides.length} guías${unknownLaboratoryCount ? `; ${unknownLaboratoryCount} sin registrar` : ""})`
     : unknownLaboratoryCount ? `No en ${guides.length - unknownLaboratoryCount} guía(s); ${unknownLaboratoryCount} sin registrar` : "No";
+  const castingAreas: string[] = [...new Set(castingElements.flatMap((element) => castingElementAreas(element)))];
   return {
     castingElements,
-    castingElementLabel: castingElements.map((element) => CASTING_ELEMENTS[element]).join(", ") || "Sin registrar",
+    castingAreas,
+    castingElementLabel: castingElements.map((element) => castingElementLabel(element)).join("; ") || "Sin registrar",
     trucks,
     laboratoryLabel,
   };

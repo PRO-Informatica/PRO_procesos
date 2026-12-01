@@ -58,6 +58,7 @@ export type GuideReportRow = {
   batchCode: string | null;
   guideCount: number;
   castingElements: string[];
+  castingAreas: string[];
   castingElementLabel: string;
   trucks: string[];
   laboratoryLabel: string;
@@ -89,7 +90,7 @@ export type DispatchReportSummary = Pick<GuideReportRow,
   "dispatchId" | "dispatchCode" | "projectId" | "projectName" | "companyName" | "supplierName" |
   "programmingCode" | "scheduledAt" | "timezone" | "orderNumber" | "batchCode" |
   "receivedQuantity" | "unitCode" | "guideCount" | "incidentCount" |
-  "castingElements" | "castingElementLabel" | "trucks" | "laboratoryLabel" |
+  "castingElements" | "castingAreas" | "castingElementLabel" | "trucks" | "laboratoryLabel" |
   "completedByName" | "dispatchStatus" | "physicalResult" | "billingComplete" | "reconciliationStatus" | "serviceReconciliation" | "difference"
 > & {
   productInvoice: Pick<ReportInvoice, "number" | "total" | "currency" | "extractionStatus"> | null;

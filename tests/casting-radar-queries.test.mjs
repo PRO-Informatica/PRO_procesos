@@ -132,7 +132,7 @@ test("los resúmenes distinguen Producto conciliado, diferencias de Servicio y c
 
 test("la paginación conserva más de mil guías y todas las líneas", async () => {
   const f = fixture({ guideCount: 1101 });
-  const data = await f.run({ ...filters, guide: "0001100", castingElement: "PILES" });
+  const data = await f.run({ ...filters, guide: "0001100", castingElement: "FOUNDATION" });
   assert.equal(data.dispatches.length, 1);
   assert.equal(data.dispatches[0].guides.length, 1101);
   assert.equal(data.dispatches[0].summary.guideCount, 1101);

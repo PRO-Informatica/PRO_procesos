@@ -1,4 +1,4 @@
-import { normalizeCastingElement } from "../dispatches/casting-elements.ts";
+import { normalizeCastingArea } from "../dispatches/casting-elements.ts";
 import type { GuideReportFilters } from "./types";
 
 export type ReportParams = URLSearchParams | Record<string, string | string[] | undefined>;
@@ -40,7 +40,7 @@ export function parseGuideReportFilters(params: ReportParams): GuideReportFilter
     batchId: read("batch") || undefined,
     dispatchStatus: read("dispatchStatus") || undefined,
     programmingStatus: read("programmingStatus") || undefined,
-    castingElement: normalizeCastingElement(read("castingElement")) ?? undefined,
+    castingElement: normalizeCastingArea(read("castingElement")) ?? undefined,
     reconciliationStatus: read("reconciliation") || undefined,
     billingStatus: readBillingStatus(params),
     withIncidents: incidents === "yes" || incidents === "no" ? incidents : undefined,

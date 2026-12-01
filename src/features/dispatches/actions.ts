@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { validateDispatchGuideLines, validateGuideTruckTimes } from "./validation";
 import { getDispatchStartLocalDateTime } from "./registration";
-import { emptyGuideDetails, validateGuideDetails, type GuideDetails } from "./guide-details";
+import { emptyGuideDetails, isStorableCastingElement, validateGuideDetails, type GuideDetails } from "./guide-details";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -374,7 +374,7 @@ export async function saveDispatchGuideAction(
   if (!guideNumber)
     return { status: "error", message: "Ingresa el número de guía." };
   const castingElement = text(formData, "castingElement");
-  if (!["COLUMNS", "PILES", "PILES_AND_COLUMNS"].includes(castingElement)) return { status: "error", message: "Selecciona el elemento a fundir." };
+  if (!isStorableCastingElement(castingElement)) return { status: "error", message: "Selecciona el área a fundir y al menos uno de sus elementos." };
   const laboratoryApplied = formData.get("laboratoryApplied") === "on";
   let details: unknown;
   try { details = JSON.parse(text(formData, "guideDetails") || JSON.stringify(emptyGuideDetails())); }
