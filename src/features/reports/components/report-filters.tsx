@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronDown, Filter, RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { DateRangePicker } from "@/components/ui/date-range/date-range-picker";
-import { CASTING_ELEMENTS } from "@/features/dispatches/casting-elements";
+import { CASTING_AREAS } from "@/features/dispatches/casting-elements";
 import type { GuideReportData, GuideReportFilters, ReportOption } from "../types";
 import type { RadarFilters } from "../radar";
 import styles from "./report-filters.module.css";
@@ -19,7 +19,7 @@ function Billing({ value }: { value?: string }) {
   return <Select name="billing" label="Conciliación completa" value={value}><option value="reconciled">Producto y Servicio conciliados</option><option value="pending">Pendientes de conciliación</option></Select>;
 }
 function CastingElement({ value }: { value?: string }) {
-  return <Select name="castingElement" label="Elemento a fundir" value={value} options={Object.entries(CASTING_ELEMENTS).map(([value, label]) => ({ value, label }))} />;
+  return <Select name="castingElement" label="Área a fundir" value={value} options={Object.entries(CASTING_AREAS).map(([value, label]) => ({ value, label }))} />;
 }
 function FilterPanel({ title, description, root, primary, advanced, advancedCount, initialCount, supplier }: { title: string; description: string; root: string; primary: ReactNode; advanced: ReactNode; advancedCount: number; initialCount: number; supplier?: boolean }) {
   const [count, setCount] = useState(initialCount);

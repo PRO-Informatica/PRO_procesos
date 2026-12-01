@@ -7,7 +7,7 @@ import { historicalGuideMigration } from "../scripts/lib/historical-guide-migrat
 import { guideReportMetadata } from "../src/features/reports/guide-metadata.ts";
 import { makeRadarGuide, filterRadarDispatches } from "../src/features/reports/radar.ts";
 import { buildRadarWorkbook } from "../src/features/reports/radar-workbook.ts";
-import { CASTING_ELEMENTS } from "../src/features/dispatches/casting-elements.ts";
+import * as castingElements from "../src/features/dispatches/casting-elements.ts";
 
 test("el plan de PROD mantiene nulos los campos nuevos sin cambiar las migraciones ya aplicadas en DEV", async () => {
   for (const [version, name] of [["136", "guide_resident_fields_optional_units"], ["137", "guide_manual_details"], ["139", "programming_casting_control_guides"]]) {
@@ -31,7 +31,7 @@ test("los registros históricos sin laboratorio no se interpretan como No ni se 
   assert.equal(guide.truck, "");
   assert.equal(guideReportMetadata([row]).laboratoryLabel, "Sin registrar");
   assert.equal(guideReportMetadata([row, { laboratory_applied: false }]).laboratoryLabel, "No en 1 guía(s); 1 sin registrar");
-  const dispatch = { id: "d", code: "DSP-LEGACY", scheduledAt: "2026-11-03T13:00:00Z", timezone: "America/Guatemala", guides: [guide], summary: { castingElements: [], castingElementLabel: "Sin registrar" } };
+  const dispatch = { id: "d", code: "DSP-LEGACY", scheduledAt: "2026-11-03T13:00:00Z", timezone: "America/Guatemala", guides: [guide], summary: { castingElements: [], castingAreas: [], castingElementLabel: "Sin registrar" } };
   const filters = { dateFrom: "2026-11-01", dateTo: "2026-11-30" };
   assert.equal(filterRadarDispatches([dispatch], filters).length, 1);
   for (const laboratory of ["yes", "no"]) assert.equal(filterRadarDispatches([dispatch], { ...filters, laboratory }).length, 0);
@@ -43,7 +43,7 @@ test("el residente debe elegir Sí o No cuando abre una guía histórica sin lab
   const source = await readFile(new URL("../src/features/dispatches/components/guide-resident-fields.tsx", import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const exports = {}, jsx = (type, props) => ({ type, props });
-  runInNewContext(compiled, { exports, require: (name) => name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { CASTING_ELEMENTS } });
+  runInNewContext(compiled, { exports, require: (name) => name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : castingElements });
   const nodes = (node) => !node || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props?.children)];
   let selected;
   const tree = nodes(exports.GuideResidentFields({ element: "", laboratory: null, disabled: false, onElement() {}, onLaboratory: (value) => { selected = value; } }));

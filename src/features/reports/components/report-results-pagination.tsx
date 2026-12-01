@@ -13,7 +13,7 @@ const columns = [
   "Proyecto", "Proveedor", "Fecha programada", "Programación", "Empresa", "Lote",
   "Factura de producto", "Total factura producto", "Extracción de producto",
   "Factura de servicio", "Total factura servicio", "Extracción de servicio",
-  "Guías", "Incidencias", "Elemento a fundir", "Camión", "Laboratorio", "Validado por", "Acciones",
+  "Guías", "Incidencias", "Área a fundir", "Camión", "Laboratorio", "Validado por", "Acciones",
 ];
 const numericColumns = new Set([
   "Volumen real", "Diferencia de producto", "Diferencia de servicio",

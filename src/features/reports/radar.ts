@@ -1,4 +1,4 @@
-import { CASTING_ELEMENTS, normalizeCastingElement } from "../dispatches/casting-elements.ts";
+import { castingElementLabel, normalizeCastingArea, normalizeCastingElement } from "../dispatches/casting-elements.ts";
 import { readBillingStatus, readReportParam, reportDateRange, type ReportParams } from "./filters.ts";
 import type { DispatchReportSummary } from "./types";
 
@@ -84,7 +84,7 @@ export function parseRadarFilters(params: ReportParams): RadarFilters {
     projectId: read("project") || undefined,
     guide: read("guide") || undefined,
     dispatch: read("dispatch") || undefined,
-    castingElement: normalizeCastingElement(read("castingElement")) ?? undefined,
+    castingElement: normalizeCastingArea(read("castingElement")) ?? undefined,
     truck: read("truck") || undefined,
     concrete: read("concrete") || undefined,
     laboratory: laboratory === "yes" || laboratory === "no" ? laboratory : undefined,
@@ -127,7 +127,7 @@ export function filterRadarDispatches(dispatches: RadarDispatch[], filters: Rada
     if (filters.projectId && dispatch.projectId !== filters.projectId) return false;
     if (filters.billingStatus && (dispatch.summary.billingComplete === true) !== (filters.billingStatus === "reconciled")) return false;
     if (filters.dispatch && !identifierMatches(dispatch.code, filters.dispatch) && !identifierMatches(dispatch.id, filters.dispatch)) return false;
-    if (filters.castingElement && !dispatch.summary.castingElements.includes(filters.castingElement)) return false;
+    if (filters.castingElement && !dispatch.summary.castingAreas.includes(filters.castingElement)) return false;
     if (filters.guide && !dispatch.guides.some((guide) => identifierMatches(guide.number, filters.guide!))) return false;
     if (filters.truck && !dispatch.guides.some((guide) => searchable(guide.truck).includes(searchable(filters.truck!)))) return false;
     if (filters.concrete && !dispatch.guides.some((guide) => radarGuideMatches(guide, { dateFrom: filters.dateFrom, dateTo: filters.dateTo, concrete: filters.concrete }))) return false;
@@ -181,7 +181,7 @@ export function makeRadarGuide(row: Row, lineRows: Row[], programmingCasting?: u
     customerName: text(details.customerName), projectName: text(details.projectName), workAddress: text(details.workAddress),
     truck: text(details.truck), plant: text(details.plant), loadingTime: text(details.loadingTime),
     arrivalAt: text(row.truck_arrival_at) || null, departureAt: text(row.truck_departure_at) || null,
-    laboratory: typeof row.laboratory_applied === "boolean" ? row.laboratory_applied : null, castingElement: element ? CASTING_ELEMENTS[element] : "Sin registrar",
+    laboratory: typeof row.laboratory_applied === "boolean" ? row.laboratory_applied : null, castingElement: castingElementLabel(element) ?? "Sin registrar",
     pilot: text(details.pilot), operator: text(details.operator), observations: text(details.observations),
     castingElementObservations: text(details.castingElementObservations),
     temperature: details.temperature !== null && details.temperature !== undefined && String(details.temperature).trim() !== "" && Number.isFinite(Number(details.temperature)) ? Number(details.temperature) : null,

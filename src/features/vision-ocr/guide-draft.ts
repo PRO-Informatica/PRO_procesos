@@ -1,5 +1,5 @@
 import { normalizeServiceUnit } from "../platform/project-price-catalogs/service-units.ts";
-import { CASTING_ELEMENTS } from "../dispatches/casting-elements.ts";
+import { isStorableCastingElement } from "../dispatches/casting-elements.ts";
 import { validateGuideDetails } from "../dispatches/guide-details.ts";
 import { guideLineQuantityError } from "../dispatches/validation.ts";
 import type { DispatchCatalogOption } from "../dispatches/types";
@@ -104,7 +104,7 @@ export function validateOcrReview(value: unknown): string | null {
   if (!normalizeGuideDate(draft.details.guideDate)) return "Confirma una fecha válida en la guía.";
   if (![draft.arrivalTime, draft.departureTime].every((time) => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(time))) return "Confirma las horas de llegada y salida del camión.";
   if (draft.details.loadingTime && !normalizeGuideTime(draft.details.loadingTime)) return "Corrige la hora de carga o déjala vacía si no es legible.";
-  if (!draft.resident || !Object.hasOwn(CASTING_ELEMENTS, draft.resident.castingElement) || typeof draft.resident.laboratoryApplied !== "boolean") return "Selecciona el elemento a fundir y revisa si se aplicó laboratorio.";
+  if (!draft.resident || !isStorableCastingElement(draft.resident.castingElement) || typeof draft.resident.laboratoryApplied !== "boolean") return "Selecciona el área a fundir con sus elementos y revisa si se aplicó laboratorio.";
   if (!Array.isArray(draft.lines) || !draft.lines.length || draft.lines.length > 100) return "Agrega al menos una línea y hasta 100.";
   for (const line of draft.lines) {
     if (!line || typeof line !== "object") return "Revisa las líneas de la guía.";

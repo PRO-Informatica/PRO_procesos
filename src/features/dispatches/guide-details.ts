@@ -1,11 +1,12 @@
 // Informational fields belong to the guide, whether typed or read from a photo.
 // They do not change the dispatch's project, order or programming.
+export { isStorableCastingElement } from "./casting-elements.ts";
 export const GUIDE_FIELDS = {
   documentType: "Tipo de documento",
   customerName: "Nombre del cliente", projectName: "Proyecto", workAddress: "Dirección de obra",
   guideDate: "Fecha", orderNumber: "Número de pedido", plant: "Planta", truck: "Camión",
   loadingTime: "Hora de carga", pilot: "Piloto", operator: "Operador", observations: "Observaciones",
-  castingElementObservations: "Observaciones Elemento a fundir",
+  castingElementObservations: "Observaciones Área a fundir",
 } as const;
 export type GuideField = keyof typeof GUIDE_FIELDS;
 export type GuideDetails = Record<GuideField, string>;

@@ -45,7 +45,7 @@ const REPORT_COLUMNS: Column[] = [
   { header: "UM real", key: "realUnit", width: 11 },
   { header: "Cantidad según guías", key: "documentedQuantity", width: 20, kind: "quantity" },
   { header: "Guías", key: "guideCount", width: 10, kind: "integer" },
-  { header: "Elemento a fundir", key: "castingElement", width: 27 },
+  { header: "Área a fundir", key: "castingElement", width: 27 },
   { header: "Camión", key: "trucks", width: 24 },
   { header: "Se aplicó laboratorio", key: "laboratory", width: 25 },
   { header: "Incidencias", key: "incidentCount", width: 12, kind: "integer" },

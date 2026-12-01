@@ -13,25 +13,25 @@ function guide(id, changes = {}, lines = [product, service]) {
   return makeRadarGuide({ id, laboratory_applied: false, guide_number: `6015-${id}`, guide_date: "2026-11-03", truck_arrival_at: "2026-11-04T05:00:00Z", truck_departure_at: "2026-11-04T09:20:00Z", details: { truck: "183", loadingTime: "18:27", documentType: "DISPATCH_GUIDE", observations: "Revisar descarga", customerName: "Cliente", projectName: "Obra leída", workAddress: "Dirección de obra" }, ...changes }, lines, "COLUMNS");
 }
 function dispatch(id, guides, changes = {}) {
-  return { id, code: `DSP-${id}`, programmingCode: `PRG-${id}`, orderNumber: "88", projectId: "acoat", projectName: "ACOAT", supplierName: "MEZCLADORA, S.A.", scheduledAt: "2026-11-03T13:00:00Z", timezone: "America/Guatemala", summary: { castingElements: ["COLUMNS"], castingElementLabel: "Columnas" }, guides, ...changes };
+  return { id, code: `DSP-${id}`, programmingCode: `PRG-${id}`, orderNumber: "88", projectId: "acoat", projectName: "ACOAT", supplierName: "MEZCLADORA, S.A.", scheduledAt: "2026-11-03T13:00:00Z", timezone: "America/Guatemala", summary: { castingElements: ["COLUMNS"], castingAreas: ["PRIMARY_STRUCTURE"], castingElementLabel: "Columnas" }, guides, ...changes };
 }
 
 test("las fechas directas del reporte se respetan aunque llegue un período anterior en la URL", () => {
-  const result = parseGuideReportFilters(new URLSearchParams("period=month&from=2026-10-03&to=2026-10-06&orderStatus=CLOSED&castingElement=pilotes+y+columnas"));
+  const result = parseGuideReportFilters(new URLSearchParams("period=month&from=2026-10-03&to=2026-10-06&orderStatus=CLOSED&castingElement=FOUNDATION"));
   assert.equal(result.dateFrom, "2026-10-03");
   assert.equal(result.dateTo, "2026-10-06");
-  assert.equal(result.castingElement, "PILES_AND_COLUMNS");
+  assert.equal(result.castingElement, "FOUNDATION");
   assert.equal("period" in result, false);
   assert.equal("orderStatus" in result, false);
   const query = reportSearchParams(result);
-  assert.equal(query.get("castingElement"), "PILES_AND_COLUMNS");
+  assert.equal(query.get("castingElement"), "FOUNDATION");
   assert.equal(query.has("period"), false);
   assert.equal(query.has("orderStatus"), false);
 });
 
 test("los rangos invertidos se corrigen y los filtros de radar sobreviven al exportar", () => {
-  const result = parseRadarFilters({ from: "2026-11-30", to: "2026-11-01", dispatch: " DSP-ABC ", castingElement: "pilotes y columnas", truck: " 183 ", guide: "6015", concrete: "CONF4001", laboratory: "yes", project: "acoat" });
-  assert.deepEqual(result, { ...filters, dispatch: "DSP-ABC", castingElement: "PILES_AND_COLUMNS", truck: "183", guide: "6015", concrete: "CONF4001", laboratory: "yes", projectId: "acoat", billingStatus: undefined });
+  const result = parseRadarFilters({ from: "2026-11-30", to: "2026-11-01", dispatch: " DSP-ABC ", castingElement: "COLUMNS", truck: " 183 ", guide: "6015", concrete: "CONF4001", laboratory: "yes", project: "acoat" });
+  assert.deepEqual(result, { ...filters, dispatch: "DSP-ABC", castingElement: "PRIMARY_STRUCTURE", truck: "183", guide: "6015", concrete: "CONF4001", laboratory: "yes", projectId: "acoat", billingStatus: undefined });
   assert.equal(radarSearchParams(result, true).get("scope"), "universal");
   assert.deepEqual(parseRadarFilters(radarSearchParams(result)), result);
 });
@@ -61,7 +61,8 @@ test("la reportería resume elementos, camiones únicos y laboratorio por guía"
   ], "COLUMNS");
   assert.deepEqual(result.castingElements, ["PILES", "COLUMNS"]);
   assert.deepEqual(result.trucks, ["183"]);
-  assert.equal(result.castingElementLabel, "Pilotes, Columnas");
+  assert.equal(result.castingElementLabel, "Pilotes; Columnas");
+  assert.deepEqual(result.castingAreas, ["FOUNDATION", "PRIMARY_STRUCTURE"]);
   assert.equal(result.laboratoryLabel, "Sí (1 de 3 guías)");
   assert.equal(guideReportMetadata([], "PILES").castingElementLabel, "Pilotes");
   assert.equal(guideReportMetadata([]).laboratoryLabel, "Sin guías");
@@ -85,8 +86,8 @@ test("la fecha pertenece al despacho, incluye despachos sin guías y respeta la 
   const data = [dispatch("vacío", []), dispatch("fuera", [guide("a")], { scheduledAt: "2026-10-31T13:00:00Z" }), dispatch("borde", [guide("b", { guide_date: "2026-10-15" })], { scheduledAt: "2026-12-01T05:59:59Z" }), dispatch("diciembre", [guide("c")], { scheduledAt: "2026-12-01T06:00:00Z" })];
   assert.deepEqual(filterRadarDispatches(data, filters).map(({ id }) => id), ["vacío", "borde"]);
   assert.deepEqual(radarQueryDateRange(filters), { dateFrom: "2026-10-31", dateTo: "2026-12-01" });
-  assert.deepEqual(filterRadarDispatches(data, { ...filters, dispatch: "DSP-VACÍO", castingElement: "COLUMNS" }).map(({ id }) => id), ["vacío"]);
-  assert.equal(filterRadarDispatches(data, { ...filters, castingElement: "PILES" }).length, 0);
+  assert.deepEqual(filterRadarDispatches(data, { ...filters, dispatch: "DSP-VACÍO", castingElement: "PRIMARY_STRUCTURE" }).map(({ id }) => id), ["vacío"]);
+  assert.equal(filterRadarDispatches(data, { ...filters, castingElement: "FOUNDATION" }).length, 0);
   assert.equal(filterRadarDispatches([data[0]], { ...filters, laboratory: "no" }).length, 0);
 });
 
