@@ -51,35 +51,33 @@ test("el campo es opcional en datos históricos y admite hasta 4000 caracteres s
   assert.equal(emptyGuideDetails().castingElementObservations, "");
 });
 
-test("Área a fundir: acordeón de áreas con opciones múltiples de sus elementos, incluida Zapata", () => {
+test("Área a fundir habilita Elemento a fundir con el contenido del área elegida, incluida Zapata", () => {
   let emitted;
   const onElement = (value) => { emitted = value; };
-  const areas = (tree) => tree.filter((node) => node.type === "button" && node.props["data-area"]);
-  const items = (tree) => tree.filter((node) => node.type === "button" && node.props["data-element"]);
-  const text = (node) => [node.props.children].flat(Infinity).find((child) => typeof child === "string");
+  const area = (tree) => tree.find((node) => node.props?.id === "guide-casting-element");
+  const item = (tree) => tree.find((node) => node.props?.id === "guide-casting-area-element");
+  const options = (select) => [select.props.children].flat(Infinity).filter((node) => node?.type === "option" && node.props.value).map((node) => node.props.children);
   const empty = render({ onElement });
-  assert.ok(empty.some((node) => node.props?.id === "guide-casting-element-label" && node.props.children === "Área a fundir *"));
-  assert.deepEqual(areas(empty).map(text), ["Cimentación", "Estructura principal", "Estructura secundaria"]);
-  assert.ok(areas(empty).every((node) => node.props["aria-expanded"] === false));
-  assert.equal(items(empty).length, 0);
-  areas(empty)[0].props.onClick();
+  assert.deepEqual(options(area(empty)), ["Cimentación", "Estructura principal", "Estructura secundaria"]);
+  assert.equal(item(empty).props.disabled, true);
+  assert.deepEqual(options(item(empty)), []);
+  area(empty).props.onChange({ target: { value: "FOUNDATION" } });
   assert.equal(emitted, "FOUNDATION");
-  const foundation = render({ element: "FOUNDATION:PILES", onElement, showLaboratory: false });
-  assert.equal(areas(foundation)[0].props["aria-expanded"], true);
-  assert.deepEqual(items(foundation).map(text), ["Pilotes", "Capiteles", "Viga conectora", "Zapata", "Cimiento corrido", "Solera de humedad"]);
-  assert.equal(items(foundation)[0].props["aria-pressed"], true);
-  items(foundation)[3].props.onClick();
-  assert.equal(emitted, "FOUNDATION:PILES,FOOTING");
-  items(foundation)[0].props.onClick();
-  assert.equal(emitted, "FOUNDATION");
-  emitted = "sin cambio";
-  areas(foundation)[0].props.onClick();
-  assert.equal(emitted, "sin cambio", "volver a pulsar el área abierta conserva los elementos marcados");
-  areas(foundation)[1].props.onClick();
-  assert.equal(emitted, "PRIMARY_STRUCTURE");
-  assert.deepEqual(items(render({ element: "PRIMARY_STRUCTURE", showLaboratory: false })).map(text), ["Columnas", "Vigas/Losa", "Algún otro elemento"]);
-  assert.equal(items(render({ element: "SECONDARY_STRUCTURE", showLaboratory: false })).length, 0);
-  assert.ok(items(render({ element: "FOUNDATION:PILES", disabled: true })).every((node) => node.props.disabled));
+  const foundation = render({ element: "FOUNDATION", onElement });
+  assert.equal(item(foundation).props.disabled, false);
+  assert.equal(item(foundation).props.required, true);
+  assert.deepEqual(options(item(foundation)), ["Pilotes", "Capiteles", "Viga conectora", "Zapata", "Cimiento corrido", "Solera de humedad"]);
+  item(foundation).props.onChange({ target: { value: "FOOTING" } });
+  assert.equal(emitted, "FOUNDATION:FOOTING");
+  const footing = render({ element: "FOUNDATION:FOOTING", onElement });
+  assert.equal(item(footing).props.value, "FOOTING");
+  area(footing).props.onChange({ target: { value: "PRIMARY_STRUCTURE" } });
+  assert.equal(emitted, "PRIMARY_STRUCTURE", "cambiar de área limpia el elemento");
+  assert.deepEqual(options(item(render({ element: "PRIMARY_STRUCTURE" }))), ["Columnas", "Vigas/Losa", "Algún otro elemento"]);
+  const secondary = item(render({ element: "SECONDARY_STRUCTURE" }));
+  assert.equal(secondary.props.disabled, true);
+  assert.equal(secondary.props.required, false);
+  assert.equal(item(render({ element: "FOUNDATION:PILES", disabled: true })).props.disabled, true);
   assert.equal(render({ element: "FOUNDATION:FOOTING" }).find((node) => node.props?.name === "castingElement").props.value, "FOUNDATION:FOOTING");
 });
 
