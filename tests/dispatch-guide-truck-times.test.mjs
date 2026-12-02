@@ -27,6 +27,12 @@ const guideId = '28f495d6-d721-4b65-94f0-fdc94a03b8df';
 test('horas del camión obligatorias y válidas, incluido el cruce de medianoche', () => {
   for (const pair of [['', '12:00'], ['12:00', ''], ['24:00', '24:01'], ['12:60', '13:00'], ['9:00', '10:00']]) assert.ok(validateGuideTruckTimes(...pair));
   for (const pair of [['00:00', '00:00'], ['09:05', '23:59'], ['15:30', '15:30'], ['23:22', '03:20'], ['13:00', '12:00']]) assert.equal(validateGuideTruckTimes(...pair), null);
+  for (const type of ['MIXTO_OPERATION', 'PANEXUS_OPERATION']) {
+    assert.equal(validateGuideTruckTimes('', '', type), null);
+    assert.equal(validateGuideTruckTimes('23:22', '03:20', type), null);
+    for (const pair of [['', '12:00'], ['12:00', ''], ['24:00', '24:01']]) assert.ok(validateGuideTruckTimes(...pair, type));
+  }
+  assert.ok(validateGuideTruckTimes('', '', 'DISPATCH_GUIDE'));
 });
 
 function actionFixture({ permission = true, rpcError = null } = {}) {
@@ -76,6 +82,17 @@ test('no escribe con horarios omitidos, inválidos o sin permisos', async () => 
     const f = actionFixture(); assert.equal((await f.save({},form(overrides))).status,'error'); assert.equal(f.calls.length,0);
   }
   const f = actionFixture({permission:false}); assert.equal((await f.save({},form())).status,'error'); assert.equal(f.calls.length,0);
+});
+test('guías de control de operación guardan sin horarios y envían null al RPC; nunca una sola hora', async () => {
+  for (const documentType of ['MIXTO_OPERATION', 'PANEXUS_OPERATION']) {
+    const guideDetails = JSON.stringify({ ...guideDetailsModel.emptyGuideDetails(), documentType });
+    const f = actionFixture();
+    const result = await f.save({}, form({ guideDetails, truckArrivalTime: '', truckDepartureTime: '' }));
+    assert.equal(result.status, 'success');
+    assert.equal(f.calls[0].args.p_truck_arrival_time, null); assert.equal(f.calls[0].args.p_truck_departure_time, null);
+    const single = actionFixture();
+    assert.equal((await single.save({}, form({ guideDetails, truckDepartureTime: '' }))).status, 'error'); assert.equal(single.calls.length, 0);
+  }
 });
 test('errores de horario y conflictos no se muestran como éxito ni refrescan datos', async () => {
   for (const [message, pattern] of [['GUIDE_TRUCK_TIMES_REQUIRED',/horas/], ['GUIDE_TRUCK_INVALID_TIME_SEQUENCE',/anterior/], ['GUIDE_TRUCK_DATE_MISMATCH',/día/], ['DISPATCH_VERSION_CONFLICT',/cambió/], ['DISPATCH_COMPLETED_NOT_EDITABLE',/completado/]]) {

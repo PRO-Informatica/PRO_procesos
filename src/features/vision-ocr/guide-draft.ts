@@ -1,7 +1,7 @@
 import { normalizeServiceUnit } from "../platform/project-price-catalogs/service-units.ts";
 import { isStorableCastingElement } from "../dispatches/casting-elements.ts";
 import { validateGuideDetails } from "../dispatches/guide-details.ts";
-import { guideLineQuantityError } from "../dispatches/validation.ts";
+import { guideLineQuantityError, validateGuideTruckTimes } from "../dispatches/validation.ts";
 import type { DispatchCatalogOption } from "../dispatches/types";
 import type { GuideDetails } from "../dispatches/guide-details.ts";
 export { GUIDE_FIELDS, emptyGuideDetails, type GuideField, type GuideDetails } from "../dispatches/guide-details.ts";
@@ -102,7 +102,11 @@ export function validateOcrReview(value: unknown): string | null {
   if (detailsError) return detailsError;
   if (typeof draft.guideNumber !== "string" || !draft.guideNumber.trim() || draft.guideNumber.length > 120) return "Registra un número de guía válido.";
   if (!normalizeGuideDate(draft.details.guideDate)) return "Confirma una fecha válida en la guía.";
-  if (![draft.arrivalTime, draft.departureTime].every((time) => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(time))) return "Confirma las horas de llegada y salida del camión.";
+  if (typeof draft.arrivalTime !== "string" || typeof draft.departureTime !== "string") return "Confirma las horas de llegada y salida del camión.";
+  if (validateGuideTruckTimes(draft.arrivalTime, draft.departureTime, draft.details.documentType)) {
+    return draft.details.documentType === "DISPATCH_GUIDE" ? "Confirma las horas de llegada y salida del camión."
+      : "Confirma la llegada y la salida del camión, o deja ambas vacías.";
+  }
   if (draft.details.loadingTime && !normalizeGuideTime(draft.details.loadingTime)) return "Corrige la hora de carga o déjala vacía si no es legible.";
   if (!draft.resident || !isStorableCastingElement(draft.resident.castingElement) || typeof draft.resident.laboratoryApplied !== "boolean") return "Selecciona el área a fundir con sus elementos y revisa si se aplicó laboratorio.";
   if (!Array.isArray(draft.lines) || !draft.lines.length || draft.lines.length > 100) return "Agrega al menos una línea y hasta 100.";

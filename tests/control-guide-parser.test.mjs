@@ -44,11 +44,12 @@ test('se pueden elegir los tres formularios usando la misma respuesta OCR',()=>{
  // Servicios varios also accepts the explicit Pedido No. label.
  assert.equal(v.PANEXUS_OPERATION.details.orderNumber,'88');
 });
-test('volumen precargado no inventa un codigo o precio; el residente ingresa codigo y horarios antes de guardar',()=>{
+test('volumen precargado no inventa un codigo o precio; en control los horarios son opcionales pero van en pareja',()=>{
  const d={...parseControlGuide(fixture(),'MIXTO_OPERATION'),resident:{castingElement:'PILES_AND_COLUMNS',laboratoryApplied:false}};
  assert.equal(matchGuideCatalog(d.lines[0],[],'M3').warning,null);
- assert.match(validateOcrReview(d),/horas/);
- d.arrivalTime='23:00';d.departureTime='03:00';assert.match(validateOcrReview(d),/tipo, código/);
+ assert.equal(d.arrivalTime,'');assert.match(validateOcrReview(d),/tipo, código/);
+ d.arrivalTime='23:00';assert.match(validateOcrReview(d),/deja ambas vacías/);
+ d.departureTime='03:00';assert.match(validateOcrReview(d),/tipo, código/);
  d.lines[0].productCode='SERV-MANUAL';d.lines[0].unit='';assert.equal(validateOcrReview(d),null);
  d.details.documentType='INVENTED';assert.match(validateOcrReview(d),/documento/);
 });
