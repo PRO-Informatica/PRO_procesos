@@ -383,7 +383,7 @@ export async function saveDispatchGuideAction(
   if (detailsError) return { status: "error", message: detailsError };
   const truckArrivalTime = text(formData, "truckArrivalTime");
   const truckDepartureTime = text(formData, "truckDepartureTime");
-  const timesError = validateGuideTruckTimes(truckArrivalTime, truckDepartureTime);
+  const timesError = validateGuideTruckTimes(truckArrivalTime, truckDepartureTime, (details as GuideDetails).documentType);
   if (timesError) return { status: "error", message: timesError };
   const linesError = validateDispatchGuideLines(lines, (details as GuideDetails).documentType);
   if (linesError) return { status: "error", message: linesError };
@@ -396,8 +396,8 @@ export async function saveDispatchGuideAction(
     p_details: details,
     p_guide_number: guideNumber,
     p_guide_date: text(formData, "guideDate"),
-    p_truck_arrival_time: truckArrivalTime,
-    p_truck_departure_time: truckDepartureTime,
+    p_truck_arrival_time: truckArrivalTime || null,
+    p_truck_departure_time: truckDepartureTime || null,
     p_lines: lines,
   };
   const response = guideId

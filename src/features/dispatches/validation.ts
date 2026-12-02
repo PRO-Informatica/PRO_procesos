@@ -3,8 +3,17 @@ import { SERVICE_UNIT_CODES } from "../platform/project-price-catalogs/service-u
 
 export const DISPATCH_GUIDE_UNIT_CODES = ["KM", "M3", "UN"] as const;
 
-export function validateGuideTruckTimes(arrival: string, departure: string) {
+/** Control operation documents (Mixto Listo / servicios varios) may omit both truck times. */
+export function truckTimesOptional(documentType: string | null | undefined) {
+  return documentType === "MIXTO_OPERATION" || documentType === "PANEXUS_OPERATION";
+}
+
+export function validateGuideTruckTimes(arrival: string, departure: string, documentType?: string | null) {
   const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  if (truckTimesOptional(documentType) && !arrival && !departure) return null;
+  if (truckTimesOptional(documentType) && (!arrival || !departure)) {
+    return "Registra la llegada y la salida del camión, o deja ambas vacías.";
+  }
   if (!time.test(arrival) || !time.test(departure)) {
     return "Registra una hora de llegada y una hora de salida válidas para el camión.";
   }
