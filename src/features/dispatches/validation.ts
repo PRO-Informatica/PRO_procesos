@@ -1,5 +1,5 @@
 import type { DispatchCatalogType, DispatchResult } from "./types";
-import { SERVICE_UNIT_CODES } from "../platform/project-price-catalogs/service-units.ts";
+import { normalizeServiceUnit } from "../platform/project-price-catalogs/service-units.ts";
 
 export const DISPATCH_GUIDE_UNIT_CODES = ["KM", "M3", "UN"] as const;
 
@@ -12,7 +12,7 @@ export function validateGuideTruckTimes(arrival: string, departure: string, docu
   const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (truckTimesOptional(documentType) && !arrival && !departure) return null;
   if (truckTimesOptional(documentType) && (!arrival || !departure)) {
-    return "Registra la llegada y la salida del camión, o deja ambas vacías.";
+    return "Registra la hora de inicio y la de finalización de la operación, o deja ambas vacías.";
   }
   if (!time.test(arrival) || !time.test(departure)) {
     return "Registra una hora de llegada y una hora de salida válidas para el camión.";
@@ -83,9 +83,11 @@ export function validateDispatchGuideLines(lines: DispatchGuideLineInput[], docu
   if (
     lines.some(
       (line) =>
-        (line.unit_code !== "" && !(line.catalog_type === "SERVICE" ? SERVICE_UNIT_CODES as readonly string[] : DISPATCH_GUIDE_UNIT_CODES as readonly string[]).includes(
-          line.unit_code,
-        )),
+        line.unit_code !== "" &&
+        (line.catalog_type === "SERVICE"
+          // Services accept their catalog's own unit (e.g. HORA), not only the usual list.
+          ? normalizeServiceUnit(line.unit_code) !== line.unit_code
+          : !(DISPATCH_GUIDE_UNIT_CODES as readonly string[]).includes(line.unit_code)),
     )
   ) {
     return "La UM es opcional. Si la indicas, usa una UM válida.";

@@ -1,4 +1,4 @@
-import { normalizeServiceUnit } from "../platform/project-price-catalogs/service-units.ts";
+import { normalizeKnownServiceUnit } from "../platform/project-price-catalogs/service-units.ts";
 import { isStorableCastingElement } from "../dispatches/casting-elements.ts";
 import { validateGuideDetails } from "../dispatches/guide-details.ts";
 import { guideLineQuantityError, validateGuideTruckTimes } from "../dispatches/validation.ts";
@@ -73,7 +73,8 @@ export function normalizeGuideDate(raw: string): string | null {
 
 export function normalizeGuideUnit(raw: string) {
   const normalized = raw.normalize("NFKC").toUpperCase().replace(/\s+/gu, "");
-  return normalizeServiceUnit(normalized) ?? (["EA", "UM"].includes(normalized) ? "UN" : "");
+  // OCR stays strict: a blurry reading must not invent a new unit.
+  return normalizeKnownServiceUnit(normalized) ?? (["EA", "UM"].includes(normalized) ? "UN" : "");
 }
 
 export function matchGuideCatalog(line: OcrDraftLine, catalog: DispatchCatalogOption[], productUnit: string): OcrDraftLine {
@@ -105,7 +106,7 @@ export function validateOcrReview(value: unknown): string | null {
   if (typeof draft.arrivalTime !== "string" || typeof draft.departureTime !== "string") return "Confirma las horas de llegada y salida del camión.";
   if (validateGuideTruckTimes(draft.arrivalTime, draft.departureTime, draft.details.documentType)) {
     return draft.details.documentType === "DISPATCH_GUIDE" ? "Confirma las horas de llegada y salida del camión."
-      : "Confirma la llegada y la salida del camión, o deja ambas vacías.";
+      : "Confirma la hora de inicio y la de finalización de la operación, o deja ambas vacías.";
   }
   if (draft.details.loadingTime && !normalizeGuideTime(draft.details.loadingTime)) return "Corrige la hora de carga o déjala vacía si no es legible.";
   if (!draft.resident || !isStorableCastingElement(draft.resident.castingElement) || typeof draft.resident.laboratoryApplied !== "boolean") return "Selecciona el área a fundir con sus elementos y revisa si se aplicó laboratorio.";

@@ -176,11 +176,11 @@ test("servicios importan descripción y UM sin calcular IVA adicional", async ()
   assert.equal(result.rows[0].price, "80.64");
 });
 
-test("rechaza servicios sin descripción, con UM desconocida o con fórmulas en metadatos", async () => {
+test("rechaza servicios sin descripción, con UM inválida o con fórmulas en metadatos", async () => {
   const file = await workbookFile("servicios.xlsx", [
     ["codigo", "descripcion", "unidad", "precio"],
     ["S1", "", "M3", 1],
-    ["S2", "Servicio", "litros", 1],
+    ["S2", "Servicio", "x".repeat(41), 1],
     ["S3", { formula: '"Bomba"', result: "Bomba" }, "M3", 1],
     ["S4", "Servicio", { formula: '"M3"', result: "M3" }, 1],
   ]);
@@ -272,14 +272,14 @@ test("permitir UM vacía no omite duplicados, metadatos requeridos ni fórmulas"
     ["codigo", "descripcion", "UM", "precio"],
     ["DUP", "Una descripción", null, 1],
     ["DUP", "Una descripción", null, 2],
-    ["BAD", "Servicio", "LITROS", 1],
+    ["BAD", "Servicio", "UM\ncon salto", 1],
     ["DESC", "", null, 1],
     ["FORMULA", "Servicio", { formula: '""', result: "" }, 1],
   ]);
   const result = await parseProjectPriceCatalog(file, "SERVICE");
   assert.equal(result.errorCount, 5);
   assert.ok(result.rows.slice(0, 2).every(row => row.errors.some(error => /duplicada/u.test(error))));
-  assert.match(result.rows[2].errors.join(" "), /La UM debe/u);
+  assert.match(result.rows[2].errors.join(" "), /La UM no es válida/u);
   assert.match(result.rows[3].errors.join(" "), /descripción/u);
   assert.match(result.rows[4].errors.join(" "), /fórmula/u);
 });
@@ -351,7 +351,7 @@ test("servicios aceptan m²/M2 sin mezclarlos con m³/M3 ni modificar precios o 
   assert.equal(result.rows[0].observations, "Cotizar por bloques de 10 m²");
 });
 
-test("acepta servicios sin columna UM o con guiones, pero muestra el texto de las UM desconocidas", async () => {
+test("acepta servicios sin columna UM, con guiones o con UM propias del catálogo", async () => {
   const missing = await parseProjectPriceCatalog(await workbookFile("servicios.xlsx", [
     ["codigo", "descripcion", "precio", "observaciones"], ["S1", "Servicio sin unidad", 5, "Nota"],
   ]), "SERVICE");
@@ -361,13 +361,14 @@ test("acepta servicios sin columna UM o con guiones, pero muestra el texto de la
     ["codigo", "descripcion", "UM", "precio"],
     ["S1", "Vacío", null, 0], ["S2", "Guion", "-", 0],
     ["S3", "Guion largo", "—", 0], ["S4", "Guion corto", "–", 0],
-    ["S5", "No soportada", "galón", 0],
+    ["S5", "Propia del catálogo", " galón ", 0], ["S6", "Por hora", "Hora", 0],
   ]);
   const result = await parseProjectPriceCatalog(file, "SERVICE");
-  assert.equal(result.errorCount, 1);
+  assert.equal(result.errorCount, 0);
   assert.ok(result.rows.slice(0, 4).every(row => row.unitCode === null && row.rawUnitCode === null));
+  assert.equal(result.rows[4].unitCode, "GALÓN");
   assert.equal(result.rows[4].rawUnitCode, "galón");
-  assert.match(result.rows[4].errors.join(" "), /La UM debe/u);
+  assert.equal(result.rows[5].unitCode, "HORA");
 });
 
 test("la migración aísla por proyecto y usa importación atómica con RLS", () => {

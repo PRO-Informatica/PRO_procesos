@@ -220,7 +220,7 @@ function parseRows(
     const unitCell = unitColumn ? row.getCell(unitColumn) : null;
     const description = descriptionCell ? valueText(descriptionCell.value) : null;
     const rawUnit = unitCell ? valueText(unitCell.value) : "";
-    const unitCode = kind === "SERVICE" ? normalizeServiceUnit(rawUnit) : null;
+    const unitCode = kind === "SERVICE" && !isEmptyServiceUnit(rawUnit) ? normalizeServiceUnit(rawUnit) : null;
     const code = codeCell ? identifierText(codeCell).trim() : "";
     const reference = referenceCell ? identifierText(referenceCell).trim() : null;
     const rawPrice = valueText(priceCell.value);
