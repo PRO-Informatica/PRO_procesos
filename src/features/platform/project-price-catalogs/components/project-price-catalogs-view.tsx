@@ -12,6 +12,7 @@ import type {
   ProjectServicePrice,
 } from "../types";
 import { ProductSpecificationsDialog } from "./product-specifications-dialog";
+import { ServicePriceActions } from "./service-price-actions";
 import { ImportPriceCatalogDialog } from "./import-price-catalog-dialog";
 
 function money(value: string) {
@@ -184,14 +185,14 @@ function CatalogSection({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className={`w-full text-left text-sm ${kind === "PRODUCT" ? "min-w-[960px]" : "min-w-[720px]"}`}>
+          <table className={`w-full text-left text-sm ${kind === "PRODUCT" ? "min-w-[960px]" : "min-w-[900px]"}`}>
             <thead className="bg-muted/80 text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-muted">
               <tr>
                 <th className="px-6 py-3.5 sm:px-8">Código</th>
                 {kind === "PRODUCT" && <><th className="px-4 py-3.5">Referencia</th><th className="px-4 py-3.5">Resistencia PSI</th><th className="px-4 py-3.5">Slump en obra (plg)</th></>}
                 {kind === "SERVICE" && <><th className="px-4 py-3.5">Descripción</th><th className="px-4 py-3.5">Observaciones</th><th className="px-4 py-3.5">Unidad de medida</th></>}
                 <th className="px-6 py-3.5 text-right sm:px-8">Precio unitario</th>
-                {kind === "PRODUCT" && <th className="px-4 py-3.5 text-right">Acciones</th>}
+                <th className="px-4 py-3.5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -201,7 +202,9 @@ function CatalogSection({
                   {kind === "PRODUCT" && <><td className="px-4 py-4 font-mono">{(item as ProjectProductPrice).reference}</td><td className="px-4 py-4">{(item as ProjectProductPrice).resistancePsi ?? "—"}</td><td className="max-w-60 px-4 py-4 [overflow-wrap:anywhere]">{(item as ProjectProductPrice).slump || "—"}</td></>}
                   {kind === "SERVICE" && <><td className="px-4 py-4">{(item as ProjectServicePrice).description || "Sin descripción"}</td><td className="max-w-xs break-words px-4 py-4">{(item as ProjectServicePrice).observations || "—"}</td><td className="px-4 py-4">{(item as ProjectServicePrice).unitCode || "Sin UM"}</td></>}
                   <td className="px-6 py-4 text-right font-semibold sm:px-8">{money(item.price)}</td>
-                  {kind === "PRODUCT" && <td className="px-4 py-4 text-right"><ProductSpecificationsDialog companyId={companyId} projectId={projectId} product={item as ProjectProductPrice} /></td>}
+                  <td className="px-4 py-4 text-right">{kind === "PRODUCT"
+                    ? <ProductSpecificationsDialog companyId={companyId} projectId={projectId} product={item as ProjectProductPrice} />
+                    : <ServicePriceActions companyId={companyId} projectId={projectId} service={item as ProjectServicePrice} />}</td>
                 </tr>
               ))}
             </tbody>
