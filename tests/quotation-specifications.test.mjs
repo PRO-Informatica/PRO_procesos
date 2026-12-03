@@ -216,3 +216,45 @@ test('importación envía omisión, vacío y valor técnico sin confundirlos', a
     assert.deepEqual(JSON.parse(JSON.stringify(f.calls.find(c => c[0] === 'rpc')[2].p_rows[0])), expected);
   }
 });
+
+const service = '33333333-3333-4333-8333-333333333333';
+function serviceForm(changes = {}) {
+  const f = new FormData();
+  for (const [key, value] of Object.entries({ companyId: company, projectId: project, serviceId: service, updatedAt: '2026-12-03T12:00:00Z',
+    code: ' Mcsa02 ', description: 'Grupo reducido', observations: '', unitCode: 'evento', price: '650.00', ...changes })) f.set(key, value);
+  return f;
+}
+test('editar servicio exige admin y pertenencia, envía todos los campos y la versión, y traduce errores', async () => {
+  for (const options of [{ admin: false }, { allowedProject: false }]) {
+    const f = actionFixture(options); assert.equal((await f.updateServicePriceAction(serviceForm())).status, 'error');
+    assert.equal(f.calls.filter(c => c[0] === 'rpc').length, 0);
+  }
+  const f = actionFixture(); assert.equal((await f.updateServicePriceAction(serviceForm())).status, 'success');
+  const call = f.calls.find(c => c[0] === 'rpc');
+  assert.equal(call[1], 'platform_update_project_service_price');
+  assert.deepEqual(JSON.parse(JSON.stringify(call[2])), { p_company_id: company, p_project_id: project, p_service_id: service, p_code: 'Mcsa02',
+    p_description: 'Grupo reducido', p_observations: '', p_unit_code: 'evento', p_price: '650.00', p_expected_updated_at: '2026-12-03T12:00:00Z' });
+  assert.ok(f.calls.some(c => c[0] === 'revalidate'));
+  for (const price of ['-1', 'abc', '1.23456', '']) {
+    const invalid = actionFixture(); assert.equal((await invalid.updateServicePriceAction(serviceForm({ price }))).status, 'error');
+    assert.equal(invalid.calls.filter(c => c[0] === 'rpc').length, 0);
+  }
+  const comma = actionFixture(); await comma.updateServicePriceAction(serviceForm({ price: '21,84' }));
+  assert.equal(comma.calls.find(c => c[0] === 'rpc')[2].p_price, '21.84');
+  assert.match((await actionFixture({ rpcError: { message: 'CATALOG_CONFLICT' } }).updateServicePriceAction(serviceForm())).message, /cambió/u);
+  assert.match((await actionFixture({ rpcError: { message: 'SERVICE_DUPLICATE' } }).updateServicePriceAction(serviceForm())).message, /Ya existe/u);
+  assert.equal((await actionFixture({ rpcThrows: true }).updateServicePriceAction(serviceForm())).status, 'error');
+});
+test('eliminar servicio exige admin y pertenencia, envía la versión y no reporta éxito si falla', async () => {
+  for (const options of [{ admin: false }, { allowedProject: false }]) {
+    const f = actionFixture(options); assert.equal((await f.deleteServicePriceAction(serviceForm())).status, 'error');
+    assert.equal(f.calls.filter(c => c[0] === 'rpc').length, 0);
+  }
+  const f = actionFixture(); assert.equal((await f.deleteServicePriceAction(serviceForm())).status, 'success');
+  const call = f.calls.find(c => c[0] === 'rpc');
+  assert.equal(call[1], 'platform_delete_project_service_price');
+  assert.deepEqual(JSON.parse(JSON.stringify(call[2])), { p_company_id: company, p_project_id: project, p_service_id: service, p_expected_updated_at: '2026-12-03T12:00:00Z' });
+  assert.equal((await actionFixture().deleteServicePriceAction(serviceForm({ serviceId: 'x' }))).status, 'error');
+  assert.match((await actionFixture({ rpcError: { message: 'SERVICE_NOT_FOUND' } }).deleteServicePriceAction(serviceForm())).message, /ya no existe/u);
+  assert.equal((await actionFixture({ rpcThrows: true }).deleteServicePriceAction(serviceForm())).status, 'error');
+});

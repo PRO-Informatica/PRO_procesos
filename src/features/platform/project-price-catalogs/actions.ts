@@ -172,3 +172,64 @@ export async function updateProductSpecificationsAction(formData: FormData): Pro
   }
   return { status: "success", message: "Especificaciones guardadas." };
 }
+
+type ServiceMutationResult = { status: "success" | "error"; message: string };
+
+const SERVICE_ERRORS: Record<string, string> = {
+  CATALOG_CONFLICT: "El servicio cambió. Actualiza la página antes de modificarlo.",
+  SERVICE_NOT_FOUND: "El servicio ya no existe en este proyecto.",
+  SERVICE_DUPLICATE: "Ya existe un servicio con ese código y esas observaciones.",
+  SERVICE_CODE_REQUIRED: "El código es obligatorio.",
+  SERVICE_DESCRIPTION_REQUIRED: "Ingresa un código o una descripción.",
+  SERVICE_UNIT_INVALID: "La UM no es válida: usa hasta 40 caracteres en una sola línea, o déjala vacía.",
+  SERVICE_PRICE_INVALID: "El precio debe ser un número mayor o igual a cero, con hasta 4 decimales.",
+  SERVICE_INVALID: "Revisa el código, la descripción y las observaciones (máximo 120, 500 y 500 caracteres).",
+  PERMISSION_DENIED: "No tienes autorización para administrar esta cotización.",
+};
+
+function serviceError(error: { message: string }, fallback: string): ServiceMutationResult {
+  const code = Object.keys(SERVICE_ERRORS).find((key) => error.message.toUpperCase().includes(key));
+  return { status: "error", message: code ? SERVICE_ERRORS[code] : fallback };
+}
+
+/** Edits one catalog service. Guide lines keep their own stored code, description and price. */
+export async function updateServicePriceAction(formData: FormData): Promise<ServiceMutationResult> {
+  const companyId = textValue(formData, "companyId"), projectId = textValue(formData, "projectId"), serviceId = textValue(formData, "serviceId");
+  const price = textValue(formData, "price").replace(",", ".");
+  if (!UUID.test(serviceId)) return { status: "error", message: "Servicio no válido." };
+  if (!/^(?:0|[1-9]\d{0,13})(?:\.\d{1,4})?$/u.test(price)) return { status: "error", message: SERVICE_ERRORS.SERVICE_PRICE_INVALID };
+  const supabase = await authorizeAndValidateProject(companyId, projectId);
+  if (!supabase) return { status: "error", message: "No tienes autorización para editar esta cotización." };
+  try {
+    const { error } = await supabase.rpc("platform_update_project_service_price", {
+      p_company_id: companyId, p_project_id: projectId, p_service_id: serviceId,
+      p_code: textValue(formData, "code"), p_description: textValue(formData, "description"),
+      p_observations: textValue(formData, "observations"), p_unit_code: textValue(formData, "unitCode"),
+      p_price: price, p_expected_updated_at: textValue(formData, "updatedAt"),
+    });
+    if (error) return serviceError(error, "No fue posible guardar el servicio.");
+    revalidatePath(catalogPath(companyId, projectId));
+  } catch {
+    return { status: "error", message: "No fue posible guardar el servicio. Inténtalo de nuevo." };
+  }
+  return { status: "success", message: "Servicio actualizado." };
+}
+
+/** Deletes one catalog service; guide lines that used it keep their data and are only unlinked. */
+export async function deleteServicePriceAction(formData: FormData): Promise<ServiceMutationResult> {
+  const companyId = textValue(formData, "companyId"), projectId = textValue(formData, "projectId"), serviceId = textValue(formData, "serviceId");
+  if (!UUID.test(serviceId)) return { status: "error", message: "Servicio no válido." };
+  const supabase = await authorizeAndValidateProject(companyId, projectId);
+  if (!supabase) return { status: "error", message: "No tienes autorización para eliminar servicios de esta cotización." };
+  try {
+    const { error } = await supabase.rpc("platform_delete_project_service_price", {
+      p_company_id: companyId, p_project_id: projectId, p_service_id: serviceId,
+      p_expected_updated_at: textValue(formData, "updatedAt"),
+    });
+    if (error) return serviceError(error, "No fue posible eliminar el servicio.");
+    revalidatePath(catalogPath(companyId, projectId));
+  } catch {
+    return { status: "error", message: "No fue posible eliminar el servicio. Inténtalo de nuevo." };
+  }
+  return { status: "success", message: "Servicio eliminado." };
+}
