@@ -44,6 +44,8 @@ test("normaliza sin conversiones y solo servicios aceptan unidades comerciales",
   assert.equal(normalizeServiceUnit(" M2 "), "M2");
   // Catalog-specific units are kept as typed (in capitals); OCR still uses the strict list.
   assert.equal(normalizeServiceUnit("horas"), "HORAS");
+  assert.equal(normalizeServiceUnit(" Viático "), "VIATICO");
+  assert.equal(normalizeServiceUnit("dosis"), "DOSIS");
   assert.equal(normalizeServiceUnit("x".repeat(41)), null);
   assert.equal(normalizeServiceUnit("dos\nlíneas"), null);
   assert.equal(validateDispatchGuideLines([{ line_id: null, quantity: 1, unit_code: "HORA", catalog_type: "SERVICE", catalog_item_id: "id", product_description: null }]), null);

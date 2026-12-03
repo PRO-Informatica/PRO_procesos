@@ -1,6 +1,6 @@
 // Commercial service units are not conversions or operational product units.
 // The usual units are listed below; a service catalog may also bring its own (e.g. HORA, VIAJE).
-export const SERVICE_UNIT_CODES = ["KM", "M", "M2", "M3", "UN", "SERVICIO", "COMBO", "RECARGO", "DOSIS/M3"] as const;
+export const SERVICE_UNIT_CODES = ["KM", "M", "M2", "M3", "UN", "SERVICIO", "COMBO", "RECARGO", "DOSIS/M3", "DOSIS", "VIATICO"] as const;
 export const SERVICE_UNIT_MAX_LENGTH = 40;
 
 export const SERVICE_UNIT_ERROR =
@@ -13,7 +13,7 @@ export function isEmptyServiceUnit(value: string): boolean {
 
 function canonicalUnit(value: string): string {
   const text = value.normalize("NFKC").trim().toUpperCase().replace(/\s*\/\s*/gu, "/");
-  return ["UNIDAD", "UNITARIO", "U"].includes(text) ? "UN" : text;
+  return ["UNIDAD", "UNITARIO", "U"].includes(text) ? "UN" : text === "VIÁTICO" ? "VIATICO" : text;
 }
 
 /** One of the usual units (aliases included), or null. OCR readings use this strict form. */
