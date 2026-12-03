@@ -51,7 +51,6 @@ export function GuideOcrReview({ value, onChange, disabled, draft, number, date,
       <h4 id="guide-truck-heading" className="font-semibold">{isControl ? "Horarios de operación" : "Camión y horarios"}</h4>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">{isControl ? field("equipmentArrivalTime") : <>{field("plant")}{field("truck")}</>}</div>
       <div className={`grid min-w-0 gap-4 ${isControl ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>{!isControl && field("loadingTime")}{arrival}{departure}</div>
-      {isControl && <p className="text-xs text-foreground-muted">Ingresa la llegada del equipo y el inicio y fin de la operación. Las horas de bombeo del pedido de control no se copian a estos campos.</p>}
       {timeHint}
     </section>
     <div className="min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4">{lines}</div>

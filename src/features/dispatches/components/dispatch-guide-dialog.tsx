@@ -357,7 +357,6 @@ export function DispatchGuideDialog({
   const departureField = <div className="min-w-0"><label className="form-label" htmlFor="guide-truck-departure">{truckTimesOptional ? "Hora de finalización" : "Salida del camión"}{truckTimesRequired ? " *" : ""}</label><input id="guide-truck-departure" name="truckDepartureTime" type="time" required={truckTimesRequired} value={truckDepartureTime} onChange={(event) => { setTruckDepartureTime(event.target.value); setOcrReviewed(false); }} disabled={locked} className="form-input min-w-0 disabled:bg-muted" /></div>;
   const timeHint = <>
 {truckTimesOptional ? <>
-<p className="text-xs leading-5 text-foreground-muted">Los horarios de operación son opcionales. Si registras uno, registra ambos.</p>
 <p className="text-xs leading-5 text-foreground-muted">La fecha de la guía corresponde al inicio de la operación. Si la hora de finalización es menor que la de inicio, se registra al día siguiente. Los horarios son independientes del inicio del despacho.</p>
           {truckArrivalTime && truckDepartureTime && truckDepartureTime < truckArrivalTime && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">La operación finaliza al día siguiente de la fecha de la guía.</p>}
 </> : <>
