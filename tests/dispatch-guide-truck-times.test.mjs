@@ -140,6 +140,18 @@ test('al elegir carga manual se muestran ambas horas obligatorias sin inventar v
     assert.ok(tree.some(n=>n.type==='label'&&n.props.htmlFor===input.props.id));
   }
 });
+test('control de operación renombra los horarios: inicio de operación y finalización', () => {
+  const label=(tree,id)=>tree.find(n=>n.type==='label'&&n.props.htmlFor===id).props.children.filter(c=>typeof c==='string').join('');
+  for (const documentType of ['MIXTO_OPERATION','PANEXUS_OPERATION']) {
+    const tree=dialogFixture({guide:{id:guideId,guideNumber:'1234',guideDate:'2026-10-26',lines:[],details:{documentType}}});
+    assert.equal(label(tree,'guide-truck-arrival'),'Hora de inicio de operación');
+    assert.equal(label(tree,'guide-truck-departure'),'Hora de finalización');
+    assert.equal(tree.find(n=>n.type==='input'&&n.props.name==='truckArrivalTime').props.required,false);
+  }
+  const dispatch=dialogFixture({guide:{id:guideId,guideNumber:'1234',guideDate:'2026-10-26',lines:[],details:{documentType:'DISPATCH_GUIDE'}}});
+  assert.equal(label(dispatch,'guide-truck-arrival'),'Llegada del camión *');
+  assert.equal(label(dispatch,'guide-truck-departure'),'Salida del camión *');
+});
 test('editar/ver usa la zona del proyecto y conserva modo de solo lectura', () => {
   const tree=dialogFixture({readOnly:true,guide:{id:guideId,guideNumber:'1234',guideDate:'2026-10-26',truckArrivalAt:'2026-10-26T21:30:00Z',truckDepartureAt:'2026-10-26T22:10:00Z',lines:[]}});
   assert.equal(tree.find(n=>n.type==='input'&&n.props.name==='truckArrivalTime').props.value,'15:30');
