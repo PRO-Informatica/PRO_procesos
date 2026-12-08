@@ -9,7 +9,8 @@ import { emptyGuideDetails, validateGuideDetails } from "../src/features/dispatc
 const source = await readFile(new URL("../src/features/dispatches/components/guide-resident-fields.tsx", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const exports = {}, jsx = (type, props) => ({ type, props });
-runInNewContext(compiled, { exports, require: (name) => name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : castingElements });
+const modulos = { "react/jsx-runtime": { jsx, jsxs: jsx }, "@/components/forms/seleccion-multiple": { SeleccionMultiple: "SeleccionMultiple" } };
+runInNewContext(compiled, { exports, require: (name) => modulos[name] ?? castingElements });
 const nodes = (node) => !node || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props?.children)];
 const render = (props) => nodes(exports.GuideResidentFields({ element: "", elementObservations: "", laboratory: false, disabled: false, onElement() {}, onElementObservations() {}, onLaboratory() {}, ...props }));
 
@@ -51,34 +52,50 @@ test("el campo es opcional en datos históricos y admite hasta 4000 caracteres s
   assert.equal(emptyGuideDetails().castingElementObservations, "");
 });
 
-test("Área a fundir habilita Elemento a fundir con el contenido del área elegida, incluida Zapata", () => {
+test("Área a fundir habilita Elemento a fundir de opción múltiple con los elementos del área elegida", () => {
   let emitted;
   const onElement = (value) => { emitted = value; };
   const area = (tree) => tree.find((node) => node.props?.id === "guide-casting-element");
   const item = (tree) => tree.find((node) => node.props?.id === "guide-casting-area-element");
   const options = (select) => [select.props.children].flat(Infinity).filter((node) => node?.type === "option" && node.props.value).map((node) => node.props.children);
+  const labels = (field) => [...field.props.opciones.map((opcion) => opcion.etiqueta)];
   const empty = render({ onElement });
   assert.deepEqual(options(area(empty)), ["Cimentación", "Estructura principal", "Estructura secundaria"]);
-  assert.equal(item(empty).props.disabled, true);
-  assert.deepEqual(options(item(empty)), []);
+  assert.equal(item(empty).type, "SeleccionMultiple");
+  assert.equal(item(empty).props.deshabilitado, true);
+  assert.equal(item(empty).props.textoVacio, "Primero elige el área");
+  assert.deepEqual(labels(item(empty)), []);
   area(empty).props.onChange({ target: { value: "FOUNDATION" } });
   assert.equal(emitted, "FOUNDATION");
+
   const foundation = render({ element: "FOUNDATION", onElement });
-  assert.equal(item(foundation).props.disabled, false);
-  assert.equal(item(foundation).props.required, true);
-  assert.deepEqual(options(item(foundation)), ["Pilotes", "Capiteles", "Viga conectora", "Zapata", "Cimiento corrido", "Solera de humedad"]);
-  item(foundation).props.onChange({ target: { value: "FOOTING" } });
-  assert.equal(emitted, "FOUNDATION:FOOTING");
-  const footing = render({ element: "FOUNDATION:FOOTING", onElement });
-  assert.equal(item(footing).props.value, "FOOTING");
-  area(footing).props.onChange({ target: { value: "PRIMARY_STRUCTURE" } });
-  assert.equal(emitted, "PRIMARY_STRUCTURE", "cambiar de área limpia el elemento");
-  assert.deepEqual(options(item(render({ element: "PRIMARY_STRUCTURE" }))), ["Columnas", "Vigas/Losa", "Losa", "Gradas", "Capiteles", "Cisterna", "Contrapiso", "Base - relleno", "Algún otro elemento"]);
+  assert.equal(item(foundation).props.deshabilitado, false);
+  assert.equal(item(foundation).props.requerido, true);
+  assert.deepEqual([...item(foundation).props.seleccionados], []);
+  assert.deepEqual(labels(item(foundation)), ["Pilotes", "Capiteles", "Viga conectora", "Zapata", "Cimiento corrido", "Solera de humedad"]);
+
+  // Caso real: con un mismo camión se fundieron Solera de humedad y Pilotes.
+  item(foundation).props.onCambiar(["MOISTURE_SILL", "PILES"]);
+  assert.equal(emitted, "FOUNDATION:PILES,MOISTURE_SILL", "se guardan varios elementos en orden canónico");
+  assert.equal(castingElements.castingElementLabel(emitted), "Cimentación: Pilotes, Solera de humedad");
+  assert.equal(castingElements.isStorableCastingElement(emitted), true);
+  const several = render({ element: "FOUNDATION:PILES,MOISTURE_SILL", onElement });
+  assert.deepEqual([...item(several).props.seleccionados], ["PILES", "MOISTURE_SILL"]);
+  item(several).props.onCambiar(["MOISTURE_SILL"]);
+  assert.equal(emitted, "FOUNDATION:MOISTURE_SILL", "quitar un elemento conserva los demás");
+  item(several).props.onCambiar([]);
+  assert.equal(emitted, "FOUNDATION", "sin elementos la selección queda incompleta y no se puede guardar");
+  assert.equal(castingElements.isStorableCastingElement(emitted), false);
+
+  area(several).props.onChange({ target: { value: "PRIMARY_STRUCTURE" } });
+  assert.equal(emitted, "PRIMARY_STRUCTURE", "cambiar de área limpia los elementos");
+  assert.deepEqual(labels(item(render({ element: "PRIMARY_STRUCTURE" }))), ["Columnas", "Vigas/Losa", "Losa", "Gradas", "Capiteles", "Cisterna", "Contrapiso", "Base - relleno", "Algún otro elemento"]);
   const secondary = item(render({ element: "SECONDARY_STRUCTURE" }));
-  assert.equal(secondary.props.disabled, true);
-  assert.equal(secondary.props.required, false);
-  assert.equal(item(render({ element: "FOUNDATION:PILES", disabled: true })).props.disabled, true);
-  assert.equal(render({ element: "FOUNDATION:FOOTING" }).find((node) => node.props?.name === "castingElement").props.value, "FOUNDATION:FOOTING");
+  assert.equal(secondary.props.deshabilitado, true);
+  assert.equal(secondary.props.requerido, false);
+  assert.equal(secondary.props.textoVacio, "No aplica");
+  assert.equal(item(render({ element: "FOUNDATION:PILES", disabled: true })).props.deshabilitado, true);
+  assert.equal(render({ element: "FOUNDATION:PILES,FOOTING" }).find((node) => node.props?.name === "castingElement").props.value, "FOUNDATION:PILES,FOOTING");
 });
 
 test("códigos de área: validación, etiquetas, migración de valores históricos y filtros", () => {
